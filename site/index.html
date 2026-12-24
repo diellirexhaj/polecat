@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polecat: control design from the real motor to the code on its chip</title>
+<meta name="description" content="Measure a machine, tune its controller, test it against real limits and take the code home. Free, open source, and it runs in your browser. By Dielli Rexhaj.">
+<meta name="author" content="Dielli Rexhaj">
+<link rel="canonical" href="https://diellirexhaj.github.io/polecat/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Polecat">
+<meta property="og:description" content="Control design from the real motor to the code on its chip. Free and open source.">
+<meta property="og:image" content="https://diellirexhaj.github.io/polecat/card.jpg">
+<meta property="og:url" content="https://diellirexhaj.github.io/polecat/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0c0f">
+<style>
+@font-face { font-family: Inter; font-weight: 400; src: url(inter-regular.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Inter; font-weight: 500 700; src: url(inter-medium.woff2) format("woff2"); font-display: swap; }
+:root { --back: #0b0c0f; --panel: #14161b; --line: #282b33; --text: #f3f1ec; --soft: #a9abb3; --orange: #ff8f2a; --blue: #4c9bff; --green: #3ddc84; --red: #ff6b5f; --wide: 1180px; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body { margin: 0; background: var(--back); color: var(--text); font: 400 17px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img, video, svg { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+.in { width: min(var(--wide), 100% - 48px); margin-inline: auto; }
+h1, h2, h3 { font-weight: 500; letter-spacing: -.03em; line-height: 1.06; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(34px, 5vw, 60px); }
+h3 { font-size: clamp(26px, 3vw, 36px); }
+p { margin: 0; text-wrap: pretty; }
+.soft { color: var(--soft); }
+
+.bar { position: sticky; top: 0; z-index: 5; background: rgb(11 12 15 / .86); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.bar .in { display: flex; align-items: center; gap: 28px; height: 62px; }
+.bar a { text-decoration: none; font-size: 15px; }
+.bar .name { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 500; margin-right: auto; }
+.bar .go { color: var(--soft); } .bar .go:hover { color: var(--text); }
+.open { display: flex; align-items: center; gap: 8px; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 26px; border-radius: 6px; border: 1px solid #454954; background: none; color: var(--text); font: 500 16px/1 Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s; }
+.button:hover { border-color: var(--text); }
+.button.main { background: var(--orange); border-color: var(--orange); color: #17100a; }
+.button.main:hover { background: #ffa552; border-color: #ffa552; }
+.bar .button { min-height: 38px; padding: 0 16px; font-size: 15px; }
+
+.hero { text-align: center; padding: clamp(56px, 9vw, 108px) 0 0; }
+.hero h1 { font-size: clamp(72px, 15vw, 190px); letter-spacing: -.055em; line-height: .92; }
+.hero p { font-size: clamp(19px, 2.2vw, 25px); line-height: 1.4; max-width: 30em; margin: 26px auto 34px; color: #d6d5d2; }
+.pair { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.hero small { display: block; margin-top: 18px; color: var(--soft); font-size: 15px; }
+.shot { border: 1px solid var(--line); border-radius: 10px; width: 100%; height: auto; background: #0c0f13; }
+.hero .shot { margin-top: clamp(44px, 6vw, 72px); box-shadow: 0 -30px 140px -40px rgb(255 143 42 / .38), 0 40px 120px -40px rgb(76 155 255 / .32); }
+
+section { padding: clamp(76px, 11vw, 144px) 0 0; }
+.head { max-width: 760px; margin-bottom: 40px; } .head p { margin-top: 18px; font-size: 19px; color: var(--soft); }
+
+.try { display: grid; grid-template-columns: 5fr 7fr; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.try > * { padding: 26px; min-width: 0; } .try > * + * { border-left: 1px solid var(--line); }
+.try svg { width: 100%; height: auto; }
+.switch { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--line); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.switch output { color: var(--soft); margin-left: auto; font-variant-numeric: tabular-nums; }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; }
+.button[aria-pressed=true] { border-color: var(--text); background: #23262d; }
+
+figure { margin: 0; } figcaption { margin-top: 14px; color: var(--soft); font-size: 15px; }
+video { width: 100%; border-radius: 10px; border: 1px solid var(--line); background: #000; aspect-ratio: 854 / 480; }
+
+.step { display: grid; grid-template-columns: 4fr 8fr; gap: clamp(28px, 5vw, 72px); align-items: center; padding: clamp(36px, 5vw, 64px) 0; border-top: 1px solid var(--line); }
+.step p { margin-top: 16px; color: var(--soft); }
+.step b { display: block; font-weight: 500; color: var(--orange); margin-bottom: 12px; }
+
+.truth { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); }
+.truth ul { list-style: none; padding: 0; margin: 22px 0 0; } .truth li { padding: 15px 0; border-top: 1px solid var(--line); color: #d6d5d2; }
+
+.files { border-top: 1px solid var(--line); }
+.files a { display: grid; grid-template-columns: 1fr auto auto; gap: 28px; align-items: center; padding: 22px 4px; border-bottom: 1px solid var(--line); text-decoration: none; font-size: 21px; }
+.files a:hover { background: var(--panel); } .files span { color: var(--soft); font-size: 16px; } .files i { font-style: normal; font-size: 16px; color: var(--orange); }
+.hints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 32px; font-size: 15px; color: var(--soft); } .hints b { display: block; color: var(--text); font-weight: 500; margin-bottom: 4px; }
+code { font: 14px/1.5 ui-monospace, Consolas, monospace; background: #1d2027; padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+
+footer { margin-top: clamp(90px, 12vw, 160px); border-top: 1px solid var(--line); padding: 34px 0 48px; color: var(--soft); font-size: 15px; } footer .in { display: flex; gap: 12px 28px; flex-wrap: wrap; } footer span { margin-right: auto; }
+@media (max-width: 860px) {
+  .bar .go { display: none; } .bar .in { gap: 16px; } .open span { display: none; }
+  .try text { font-size: 21px; }
+  .try, .step, .truth, .hints { grid-template-columns: 1fr; } .try > * + * { border-left: 0; border-top: 1px solid var(--line); }
+  .files a { grid-template-columns: 1fr auto; gap: 4px 20px; } .files i { grid-row: 1; grid-column: 2; } .switch output { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="name" href="#top"><img src="icon.svg" width="30" height="30" alt="">Polecat</a>
+  <a class="go" href="#difference">The difference</a><a class="go" href="#film">Film</a><a class="go" href="#steps">Tour</a><a class="go" href="#download">Download</a>
+  <a class="open" href="https://github.com/diellirexhaj/polecat" aria-label="Open source on GitHub"><svg width="21" height="21" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 3.87c.68 0 1.36.09 2 .26 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Open source</span></a>
+  <a class="button main" href="app/">Try it</a>
+</div></header>
+
+<main id="top">
+<div class="hero in">
+  <h1>Polecat</h1>
+  <p>Control design from the real motor to the code on its chip.</p>
+  <div class="pair"><a class="button main" href="app/">Try it in your browser</a><a class="button" href="#download">Download</a></div>
+  <small>Free for Windows, Mac and Linux. In the browser it is best on a computer.</small>
+  <img class="shot" src="design.png" width="1600" height="1000" alt="The design view of Polecat: step response, root locus, actuator and Bode diagram of a motor">
+</div>
+
+<section id="difference" class="in">
+  <div class="head"><h2>Same arm. Same motor.</h2><p>A weight of 0.8 kg on an arm, and a motor that can do 5 Nm. Only the three numbers of the controller are different. Both movements come from Polecat's simulation.</p></div>
+  <div class="try">
+    <svg viewBox="0 0 400 330" role="img" aria-label="The arm">
+      <g fill="none" stroke="#3a3e48" stroke-width="2"><path d="M50 150H100" stroke="var(--green)" stroke-dasharray="4 5"/><path d="M230 330V190M190 330H270"/></g>
+      <text x="50" y="112" fill="var(--soft)" font-size="15">target 90°</text>
+      <circle cx="230" cy="150" r="40" fill="#1f222a" stroke="#454954" stroke-width="2"/>
+      <g id="arm"><rect x="221" y="150" width="18" height="138" rx="9" fill="#e9e6df"/><rect x="206" y="262" width="48" height="48" rx="6" fill="var(--orange)"/><circle cx="230" cy="150" r="15" fill="#0b0c0f" stroke="#e9e6df" stroke-width="5"/></g>
+    </svg>
+    <svg viewBox="0 0 640 330" role="img" aria-label="Angle of the arm over time">
+      <g stroke="#282b33"><path d="M50 290H630M50 220H630M50 150H630M50 80H630M50 10V290"/></g>
+      <g fill="var(--soft)" font-size="14" text-anchor="end"><text x="42" y="295">0°</text><text x="42" y="155">60°</text><text x="42" y="15">120°</text></g>
+      <path d="M50 80H630" stroke="var(--green)" stroke-dasharray="4 5"/><text x="630" y="318" fill="var(--soft)" font-size="14" text-anchor="end">2.7 seconds</text>
+      <path id="ghost" fill="none" stroke-width="2" opacity=".35"/><path id="line" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    <div class="switch">
+      <button class="button" id="bad" aria-pressed="false"><span class="dot" style="background:var(--red)"></span>Badly tuned</button>
+      <button class="button" id="good" aria-pressed="false"><span class="dot" style="background:var(--green)"></span>Tuned by Polecat</button>
+      <output id="say" aria-live="polite"></output>
+    </div>
+  </div>
+</section>
+
+<section id="film" class="in">
+  <div class="head"><h2>The film</h2></div>
+  <figure><video controls playsinline preload="metadata" poster="poster.jpg" src="film.mp4"></video>
+  <figcaption>28 seconds. The workshop is an AI animation, not a real machine. The arm moves the way Polecat calculated it.</figcaption></figure>
+</section>
+
+<section id="steps" class="in">
+  <div class="head"><h2>On paper it works. On the motor it does not.</h2><p>A real motor has only 12 V. Its encoder counts in steps, and the chip needs time to calculate. Polecat shows the design on paper and the design on the chip in one chart, while you change it.</p></div>
+  <div class="step"><div><b>1. Machine</b><h3>Start with what you have</h3><p>Pick one of 15 machines, type a formula, or load a measurement. Polecat finds the model that fits and says how sure it is.</p></div><img class="shot" loading="lazy" src="machine.png" width="1200" height="675" alt="Choosing a machine in Polecat"></div>
+  <div class="step"><div><b>2. Design</b><h3>Pull on the curves</h3><p>Let Polecat tune the controller, or grab a pole and move it yourself. Every chart answers at once.</p></div><img class="shot" loading="lazy" src="design.png" width="1600" height="1000" alt="Root locus, Bode diagram and step response side by side"></div>
+  <div class="step"><div><b>3. Reality</b><h3>Break it here, not on the table</h3><p>Add voltage limits, encoder steps, noise, friction and play in the gears. See what is left of the design.</p></div><img class="shot" loading="lazy" src="arm.png" width="1600" height="1000" alt="An arm against gravity, tested with its real limits"></div>
+  <div class="step"><div><b>4. Board</b><h3>Compare it with the machine</h3><p>Connect an Arduino, ESP32, Pico or Teensy, or use the simulated board that is built in. Polecat lays the measurement over its prediction.</p></div><img class="shot" loading="lazy" src="board.png" width="1600" height="1000" alt="A run on the simulated board next to its prediction"></div>
+  <div class="step"><div><b>5. Code</b><h3>Take the controller home</h3><p>As C, Arduino, Rust, Python or PLC code. The simulation runs the same arithmetic.</p></div><img class="shot" loading="lazy" src="code.png" width="1200" height="675" alt="The finished controller as Arduino code"></div>
+</section>
+
+<section class="in">
+  <div class="head"><h2>What you can trust, and what not yet</h2><p>This is version 0.1.</p></div>
+  <div class="truth">
+    <div><h3>Checked</h3><ul><li>The calculations, against python-control and SciPy.</li><li>The C, Arduino, Rust and Python code, against the simulation, sample by sample.</li><li>The program for the board compiles for Uno, Mega, ESP32, Pico and Teensy.</li></ul></div>
+    <div><h3>Not checked yet</h3><ul><li>Nobody has run it on a real board. If you are the first, start with the motor supply off and <a href="https://github.com/diellirexhaj/polecat/issues">tell us what happened</a>.</li><li>The PLC code has never been on a PLC.</li><li>Only the Windows version has been used by hand.</li></ul></div>
+  </div>
+</section>
+
+<section id="download" class="in">
+  <div class="head"><h2>Download</h2><p>Unpack it and start it. Nothing gets installed.</p></div>
+  <div class="files">
+    <a href="https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-windows-x64.zip">Windows 10 and 11 <span>5.6 MB</span><i>Download</i></a>
+    <a href="https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-macos-arm64.zip">Mac with an Apple chip <span>4.9 MB</span><i>Download</i></a>
+    <a href="https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-macos-x64.zip">Mac with an Intel chip <span>5.3 MB</span><i>Download</i></a>
+    <a href="https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-linux-x64.zip">Linux, 2022 or newer <span>7.2 MB</span><i>Download</i></a>
+  </div>
+  <div class="hints"><div><b>Windows</b>The file is not signed. If Windows warns you, choose "More info", then "Run anyway".</div><div><b>Mac</b>Not signed either. In the folder, run <code>xattr -d com.apple.quarantine polecat</code>, then <code>./polecat</code>.</div><div><b>Linux</b>To reach a board, your user must be in the group <code>dialout</code>.</div></div>
+</section>
+</main>
+
+<footer><div class="in"><span>Polecat by Dielli Rexhaj, built with Claude. MIT licence.</span><a href="https://github.com/diellirexhaj/polecat">Source code</a><a href="https://github.com/diellirexhaj/polecat/blob/main/docs/HOW-IT-WORKS.md">How it works</a><a href="https://github.com/diellirexhaj/polecat/blob/main/firmware/README.md">Board guide</a><a href="https://github.com/diellirexhaj/polecat/issues">Report a problem</a></div></footer>
+
+<script>
+// Angles in degrees, every 0.02 s, from polecat-core: the machine "Arm against gravity", step to 90°.
+const RUN = {"bad":[0.0,0.5,2.2,4.9,8.6,13.3,18.9,25.2,32.2,39.8,48.0,56.5,65.5,74.7,84.1,92.5,98.9,103.4,106.0,106.8,105.7,103.0,98.5,92.4,84.8,76.4,68.5,61.4,55.1,49.7,45.0,41.2,38.3,36.2,35.0,34.6,34.9,36.1,38.0,40.6,43.9,47.8,52.2,57.2,62.6,68.5,74.7,81.3,87.7,92.9,96.3,97.9,97.6,95.5,91.7,86.4,80.3,74.6,69.5,65.2,61.5,58.6,56.3,54.8,53.9,53.7,54.2,55.2,56.9,59.2,61.9,65.2,69.0,73.2,77.9,82.9,87.8,91.8,94.5,95.3,94.3,91.6,87.5,82.7,78.1,74.1,70.8,68.1,66.0,64.6,63.9,63.7,64.1,65.1,66.6,68.7,71.2,74.3,77.8,81.7,85.8,89.7,92.7,94.4,94.4,92.7,89.5,85.4,81.1,77.3,74.0,71.5,69.5,68.2,67.5,67.4,67.8,68.8,70.3,72.4,74.9,77.9,81.3,85.1,88.8,91.8,93.8,94.2,93.2,90.7,87.1,83.1,79.4,76.3,73.9,72.0],"good":[0.0,0.5,2.2,4.9,8.6,13.3,18.9,25.2,32.2,39.8,48.0,56.3,64.1,71.0,76.7,81.2,84.6,86.9,88.5,89.4,90.0,90.2,90.3,90.3,90.3,90.2,90.1,90.1,90.1,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0]};
+const $ = (id) => document.getElementById(id), N = RUN.bad.length, SLOW = 2;
+const SAY = { bad: "It overshoots and keeps swinging.", good: "There in a third of a second, and it stays." }, INK = { bad: "var(--red)", good: "var(--green)" };
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const path = (a, n) => a.slice(0, n).map((y, i) => (i ? "L" : "M") + (50 + i / (N - 1) * 580).toFixed(1) + " " + (290 - y * 7 / 3).toFixed(1)).join("");
+let timer = 0, last = null;
+function run(which) {
+  cancelAnimationFrame(timer);
+  if (last && last !== which) { $("ghost").setAttribute("d", path(RUN[last], N)); $("ghost").style.stroke = INK[last]; }
+  if (last === which) $("ghost").setAttribute("d", "");
+  last = which; $("line").style.stroke = INK[which]; $("say").textContent = "Half speed";
+  for (const b of ["bad", "good"]) $(b).setAttribute("aria-pressed", b === which);
+  const start = performance.now();
+  (function tick(now) {
+    const k = still ? N - 1 : Math.min(N - 1, Math.max(0, now - start) / 1000 / SLOW / .02), i = Math.floor(k), a = RUN[which], y = a[i] + (a[Math.min(N - 1, i + 1)] - a[i]) * (k - i);
+    $("arm").setAttribute("transform", `rotate(${y.toFixed(2)} 230 150)`); $("line").setAttribute("d", path(a, i + 1));
+    if (k < N - 1) timer = requestAnimationFrame(tick); else $("say").textContent = SAY[which];
+  })(start);
+}
+$("bad").onclick = () => run("bad"); $("good").onclick = () => run("good");
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); run("bad"); } }, { threshold: .6 }).observe(document.querySelector(".try"));
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# Builds the page in site/ and the browser version of the app, and puts both on GitHub Pages.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: [site/**, web/**, docs/images/**, docs/video/**, crates/app/**, crates/core/**, crates/link/**, Cargo.*, .github/workflows/website.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown && rustup default 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-targets: "true"
+      - run: cargo build --locked -p polecat --profile web --target wasm32-unknown-unknown
+      - name: Make the page
+        run: |
+          version=$(grep -A1 'name = "wasm-bindgen"' Cargo.lock | tail -1 | cut -d'"' -f2)
+          name=wasm-bindgen-$version-x86_64-unknown-linux-musl
+          curl -sSfL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$name.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          mkdir -p out/app
+          cp site/* web/icon.svg docs/images/{design,arm,board}.png out/
+          cp docs/video/polecat.mp4 out/film.mp4
+          "$RUNNER_TEMP/$name/wasm-bindgen" target/wasm32-unknown-unknown/web/polecat.wasm --target web --no-typescript --out-dir out/app --out-name polecat
+          cp web/* out/app/
+          ls -la out out/app
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: publish
+        uses: actions/deploy-pages@v4
