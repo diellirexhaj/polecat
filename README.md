@@ -39,7 +39,8 @@ This is version 0.1. Please read this before you trust it with something heavy:
   Python code is compiled or run and compared with the simulation. The PLC code (Structured Text) is not:
   there was no PLC to test it on.
 * One input, one output. No multivariable control, no model predictive control.
-* Used by hand on Windows 11 only. On Linux all tests pass and the program starts. macOS is untested.
+* Used by hand on Windows 11 only. On Linux all tests pass and the program starts.
+  On a Mac with an Apple chip it starts and runs a test by itself. The version for Intel Macs is only built.
 
 ## Get it
 
@@ -47,11 +48,13 @@ This is version 0.1. Please read this before you trust it with something heavy:
 |---|---|
 | Windows 10 and 11 | [polecat-windows-x64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-windows-x64.zip) |
 | Linux | [polecat-linux-x64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-linux-x64.zip) |
-| Mac | not ready yet, please build it for now |
+| Mac with an Apple chip | [polecat-macos-arm64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-macos-arm64.zip) |
+| Mac with an Intel chip | [polecat-macos-x64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-macos-x64.zip) |
 
 Unpack it and start `polecat`. Nothing gets installed. The sketch for your board is in the folder `firmware`.
 
 * **Windows:** the file is not signed, so Windows may show "Windows protected your PC". Choose *More info*, then *Run anyway*.
+* **Mac:** the file is not signed either. Open a terminal in the folder and run `xattr -d com.apple.quarantine polecat`, then `./polecat`.
 * **Linux:** needs a system from 2022 or newer. To reach a board your user must be in the group `dialout`
   (on Arch: `uucp`).
 
