@@ -377,6 +377,8 @@ pub struct State {
     pub block_text: String,
     /// The formula has changed: tune again as soon as nobody types any more.
     pub tune_soon: bool,
+    /// The tuning at the start, which nobody asked for, only goes into the log.
+    pub first_tune: bool,
     pub side: Side,
     /// Running lesson, and how many of its tasks are done.
     pub lesson: Option<(String, usize)>,
@@ -462,6 +464,7 @@ impl State {
             fit_shown: 0,
             block_text: String::new(),
             tune_soon: false,
+            first_tune: false,
             side: Side::default(),
             lesson: None,
             word: String::new(),
@@ -710,7 +713,12 @@ impl State {
                 Ok(pid) => {
                     self.project.controller.pid = pid;
                     self.project.controller.pid_on = true;
-                    self.tell(ctx, format!("Tuned: {} for {}", pid.name(), if wish.goal == polecat_core::tune::Goal::Follow { "following" } else { "holding" }));
+                    let text = format!("Tuned: {} for {}", pid.name(), if wish.goal == polecat_core::tune::Goal::Follow { "following" } else { "holding" });
+                    if std::mem::take(&mut self.first_tune) {
+                        self.say(true, text);
+                    } else {
+                        self.tell(ctx, text);
+                    }
                 }
                 Err(e) => {
                     self.tell(ctx, e);
@@ -1151,6 +1159,27 @@ mod tests {
         }
         s.refresh(&egui::Context::default());
         assert_eq!(s.kept.len(), theme::MOST_KEPT);
+    }
+
+    #[test]
+    fn the_first_tuning_only_goes_into_the_log() {
+        let ctx = egui::Context::default();
+        let mut s = State::new(Project::default(), Settings::default());
+        let mut tune = |first: bool| {
+            s.first_tune = first;
+            s.toast = None;
+            s.tune(&ctx);
+            for _ in 0..4000 {
+                s.refresh(&ctx);
+                if !s.tuning.busy() {
+                    return s.toast.is_some();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            panic!("tuning never ends");
+        };
+        assert!(!tune(true));
+        assert!(tune(false));
     }
 
     #[test]
