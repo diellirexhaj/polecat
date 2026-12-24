@@ -5,8 +5,9 @@
 <p align="center">Control design from the real motor to the code on its chip.<br>Free, open source, one small program.</p>
 
 <p align="center">
-<a href="docs/video/polecat.mp4"><img src="docs/images/film.webp" width="720" alt="A robot arm made of toy blocks. Badly tuned it swings around its target, tuned by Polecat it moves there once and stops."></a><br>
-<sub>An AI animation, not a real machine. The arm moves the way Polecat calculated it. <a href="docs/video/polecat.mp4">Watch the whole film</a> (28 seconds, with sound).</sub>
+<img src="docs/images/film.webp" width="720" alt="A robot arm made of toy blocks. Badly tuned it swings around its target, tuned by Polecat it moves there once and stops. Then three pictures of the program."><br>
+<sub>The workshop is an AI animation, not a real machine. The arm moves the way Polecat calculated it.
+<a href="https://github.com/diellirexhaj/polecat/raw/main/docs/video/polecat.mp4">Download the film with sound</a> (28 seconds, 1.6 MB).</sub>
 </p>
 
 ![The design view: step response, root locus, actuator and Bode diagram of a motor](docs/images/design.png)
