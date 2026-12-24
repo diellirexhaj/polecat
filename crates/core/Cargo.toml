@@ -1,0 +1,18 @@
+[package]
+name = "polecat-core"
+description = "Control engineering in plain Rust: models, frequency and time response, tuning, identification and code generation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+nalgebra = { version = "0.35", default-features = false, features = ["std"] }
+num-complex = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[dev-dependencies]
+cc = "1"
+tempfile = "3"

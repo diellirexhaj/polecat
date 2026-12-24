@@ -1,0 +1,18 @@
+[package]
+name = "polecat-link"
+description = "Talks to the board: protocol, serial port, experiments, and a virtual board for trying everything without hardware"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+polecat-core = { path = "../core" }
+
+# Finding ports through udev would need a system library on Linux, and the kernel knows them as well.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+serialport = { version = "4.10", default-features = false }
+
+[dev-dependencies]
+cc = "1"

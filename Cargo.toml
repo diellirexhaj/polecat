@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/diellirexhaj/polecat"
+rust-version = "1.95"
+
+# Fitting models and drawing plots is slow without optimisation, so debug builds optimise too.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# The browser version: small matters more there.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = true
+panic = "abort"
