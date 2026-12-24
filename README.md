@@ -32,9 +32,9 @@ poles.
 
 This is version 0.1. Please read this before you trust it with something heavy:
 
-* **The sketch has never run on a real board.** The tests compile it for a PC and let it drive a simulated
-  motor through the same serial protocol, but nobody has loaded it onto an Arduino yet. If you are the
-  first, start with the motor supply switched off and [tell us what happened](../../issues).
+* **The sketch has never run on a real board.** It compiles for the Uno, Mega, ESP32, Pico and Teensy, and the
+  tests let it drive a simulated motor through the same serial protocol, but nobody has loaded it onto a board
+  yet. If you are the first, start with the motor supply switched off and [tell us what happened](../../issues).
 * The calculations are compared with python-control and SciPy, and the generated C, Arduino, Rust and
   Python code is compiled or run and compared with the simulation. The PLC code (Structured Text) is not:
   there was no PLC to test it on.
@@ -43,7 +43,25 @@ This is version 0.1. Please read this before you trust it with something heavy:
 
 ## Get it
 
-Build it with [Rust](https://rustup.rs) 1.95 or newer:
+| System | Download |
+|---|---|
+| Windows 10 and 11 | [polecat-windows-x64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-windows-x64.zip) |
+| Linux | [polecat-linux-x64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-linux-x64.zip) |
+| Mac with an Apple chip | [polecat-macos-arm64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-macos-arm64.zip) |
+| Mac with an Intel chip | [polecat-macos-x64.zip](https://github.com/diellirexhaj/polecat/releases/latest/download/polecat-macos-x64.zip) |
+
+Unpack it and start `polecat`. Nothing gets installed. The sketch for your board is in the folder `firmware`.
+
+The files are not signed, so the first start needs one more step:
+
+* **Windows** may show "Windows protected your PC". Choose *More info*, then *Run anyway*.
+* **Mac:** open a terminal in the folder and run `xattr -d com.apple.quarantine polecat`, then `./polecat`.
+* **Linux:** needs a system from 2022 or newer. To reach a board your user must be in the group `dialout`
+  (on Arch: `uucp`).
+
+### Or build it
+
+With [Rust](https://rustup.rs) 1.95 or newer:
 
 ```
 git clone https://github.com/diellirexhaj/polecat

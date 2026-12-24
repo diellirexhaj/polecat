@@ -19,10 +19,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked --workspace
-      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+  style:
+    # A fixed version, so that a new rule in a new Rust does not turn old code red.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libudev-dev libxkbcommon-dev pkg-config
+      - run: rustup toolchain install 1.100.1 --profile minimal --component clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo +1.100.1 clippy --locked --workspace --all-targets -- -D warnings
   sketch:
     # The first real Arduino compiler this sketch meets.
     runs-on: ubuntu-latest
