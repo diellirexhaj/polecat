@@ -24,7 +24,7 @@
 /* =========================================== EDIT FROM HERE =========================================== */
 
 /* This name appears in the app. */
-#define BOARD_NAME "My machine"
+#define MACHINE_NAME "My machine"
 
 /* Speed of the serial link. Choose the same in the app. */
 #if defined(__AVR__)
@@ -490,7 +490,7 @@ void sayHello() {
   sayInteger(FASTEST_US);
   put(" ", 1);
   sayInteger(LINK_BAUD);
-  say(F(" " BOARD_NAME));
+  say(F(" " MACHINE_NAME));
   endLine(4);
 }
 

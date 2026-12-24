@@ -3,27 +3,66 @@ on:
   push:
     tags: ["v*"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   desktop:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-x64 }
-          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, name: linux-x64 }
-          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
-          - { os: macos-latest, target: x86_64-apple-darwin, name: macos-x64 }
+          - { os: windows-latest, builds: "x86_64-pc-windows-msvc=windows-x64" }
+          - { os: ubuntu-22.04, builds: "x86_64-unknown-linux-gnu=linux-x64" }
+          # Both in one job, because free Macs are rare here.
+          - { os: macos-latest, builds: "aarch64-apple-darwin=macos-arm64 x86_64-apple-darwin=macos-x64" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev libxkbcommon-dev pkg-config
-      - run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add ${{ matrix.target }}
-      - run: cargo build --locked --release -p polecat --target ${{ matrix.target }}
-      - shell: pwsh
-        run: tools/package.ps1 -Target ${{ matrix.target }} -Name ${{ matrix.name }}
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev libxkbcommon-dev libxkbcommon-x11-0 pkg-config xvfb libgl1-mesa-dri libegl1
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - shell: bash
+        run: |
+          for b in ${{ matrix.builds }}; do
+            rustup target add "${b%=*}"
+            cargo build --locked --release -p polecat --target "${b%=*}"
+            pwsh tools/package.ps1 -Target "${b%=*}" -Name "${b#*=}"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polecat-${{ matrix.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+      # Starts the packed program and lets it take pictures of itself. Look at them before you publish the draft.
+      # Not on Windows, whose machines here have no OpenGL.
+      - if: runner.os != 'Windows'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          mkdir -p seen
+          see() { if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s '-screen 0 1600x1000x24' "$@"; else "$@"; fi; }
+          app=$(ls -d dist/*/polecat | grep -v macos-x64)
+          see "$app" --shot seen/design.png --do 'step design; wait 5'
+          see "$app" --shot seen/board.png --do 'step board; connect; wait 2; loop; wait 8'
+      - if: always() && runner.os != 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.os }}
+          path: seen/*.png
+          if-no-files-found: warn
+  draft:
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: polecat-*
+          merge-multiple: true
+          path: dist
       - env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --generate-notes || true; gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+        run: |
+          cd dist && sha256sum *.zip | tee SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Polecat ${GITHUB_REF_NAME#v}" --generate-notes *.zip SHA256SUMS.txt

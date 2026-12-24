@@ -19,7 +19,7 @@ const LAST: &str = "EDIT UP TO HERE";
 
 /// The hardware of the test in place of the part that people edit.
 const RIG: &str = r#"
-#define BOARD_NAME "Test rig 1"
+#define MACHINE_NAME "Test rig 1"
 const uint32_t SERIAL_BAUD = 115200;
 const float U_MIN = -12.0f;
 const float U_MAX = 12.0f;

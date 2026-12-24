@@ -594,7 +594,7 @@ pub fn relay(record: &Record) -> Option<(f64, f64)> {
             .norm()
     };
     let (u, y) = (harmonic(&record.u), harmonic(&record.y));
-    (y > 0.0).then(|| (u / y, period))
+    (y > 0.0).then_some((u / y, period))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
