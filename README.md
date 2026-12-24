@@ -4,6 +4,8 @@
 
 <p align="center">Control design from the real motor to the code on its chip.<br>Free, open source, one small program.</p>
 
+<p align="center"><a href="https://diellirexhaj.github.io/polecat/app/"><b>Try it in your browser</b></a> · <a href="https://diellirexhaj.github.io/polecat/">Website</a> · <a href="#get-it">Download</a></p>
+
 <p align="center">
 <img src="docs/images/film.webp" width="720" alt="A robot arm made of toy blocks. Badly tuned it swings around its target, tuned by Polecat it moves there once and stops. Then three pictures of the program."><br>
 <sub>The workshop is an AI animation, not a real machine. The arm moves the way Polecat calculated it.
