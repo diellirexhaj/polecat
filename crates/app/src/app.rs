@@ -90,6 +90,7 @@ impl App {
         s.origin = crate::state::Origin::of(&s.project);
         if first {
             // Something that already works says more than an empty screen.
+            s.first_tune = true;
             s.tune(ctx);
         }
         App { s, look: None, palette: None, about: false, keys: false, welcome, hint: None, shot: None, title: String::new(), middle: Rect::NOTHING, clock: None, folded: [false; 2], small: None }
